@@ -1,0 +1,14 @@
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+logging:
+  level:
+    root: WARN
+    com.sbdev.billing: INFO
+    org.springframework.boot.web: INFO
+  pattern:
+    # Concise single-line logs for Render's log viewer.
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [%15.15t] %-40.40logger{39} : %m%n%wEx"

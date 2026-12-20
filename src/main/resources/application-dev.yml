@@ -1,0 +1,15 @@
+server:
+  error:
+    include-stacktrace: on_param
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.sbdev.billing: DEBUG
+    org.springframework.data.mongodb.core.MongoTemplate: DEBUG
+    org.springframework.security: DEBUG
