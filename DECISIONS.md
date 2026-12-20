@@ -58,9 +58,33 @@ Full schema reference: [`mongodb-drift-schema-specification.md`](mongodb-drift-s
 
 ---
 
-## 4. Invoice Numbering (Rule 46(b) / 49(b))
+## 4. Calculation Algorithm (decided 2026-12-20, mirror exactly in Dart)
+
+Reference implementation: `common/GstCalculator.java` + `common/MoneyMath.java`; tests in `GstCalculatorTest`.
+
+1. **Rounding** is half-up, away from zero, on scaled integers only (`roundDivHalfUp`). Products use `Math.multiplyExact`, falling back to `BigInteger` on overflow.
+2. **Gross** (M2): `round(qtyMillis * rateMillis / 10_000)`.
+3. **Line discount**: `NONE` = 0 (value must be 0) · `FLAT` = `discountValue` paise (0..gross) · `PERCENT` = `round(gross * bps / 10_000)` (0..10 000 bps). `net = gross - lineDiscount`.
+4. **Tax-inclusive** lines: `base = round(net * 10_000 / (10_000 + gstRateBps + cessRateBps))`; otherwise `base = net`. Tax is then computed forward from the taxable value, so `lineTotal` may differ from the entered inclusive price by a paisa; invoice round-off absorbs it.
+5. **Invoice discount — pre-tax, pro-rata.** `invoiceDiscountPaise` (≤ subtotal) is split across lines in proportion to `base` with the **largest-remainder method** (ties → lower line index; zero-base lines get 0). `taxableValuePaise = base - share`. It always reduces the pre-tax value, including for tax-inclusive documents.
+6. **Tax** on `taxableValuePaise`: intra-state `cgst = sgst = round(taxable * gstRateBps / 20_000)` (M1); inter-state `igst = round(taxable * gstRateBps / 10_000)`; `cess = round(taxable * cessRateBps / 10_000)`.
+7. `lineTotal = taxable + cgst + sgst + igst + cess`.
+8. **Additional charges — post-tax, untaxed.** Added after tax with no GST. A taxable charge (e.g. freight, SAC 9965) must be entered as a normal line item.
+9. **Totals**: `subtotal = Σ base` (before invoice discount) · `taxableTotal = subtotal - invoiceDiscount` · `preRound = taxableTotal + Σ tax + additionalCharges`.
+10. **Round-off** (when enabled): `grandTotal = nearest rupee of preRound` (50 paise rounds up); `roundOff = grandTotal - preRound` (may be negative).
+11. **Reverse charge**: tax is still computed and shown; `buyerPayable = grandTotal - (cgst + sgst + igst + cess)`. Otherwise `buyerPayable = grandTotal`.
+12. **HSN summary**: grouped by `(hsnSac, gstRateBps)` in order of first appearance.
+
+Input limits: `qtyMillis > 0`, `rateMillis ≥ 0`, `gstRateBps` 0..10 000, `cessRateBps` 0..50 000, at least one line.
+
+> **Note:** the sample GSTINs in `mongodb-drift-schema-specification.md` (`24AAAAA0000A1Z5`, `24BBBBB0000B1Z2`) fail the mod-36 check digit. Valid equivalents: `24AAAAA0000A1Z8`, `24BBBBB0000B1ZZ`.
+
+---
+
+## 5. Invoice Numbering (Rule 46(b) / 49(b))
 
 - Prefix: uppercase letters, digits, `-` and `/` only. Spaces, `_` and `#` are rejected (`422 INVALID_RULE_46_PREFIX`).
-- Formatted number is at most **16 characters** for `GST_INVOICE`, `NON_GST_BILL` (registered), `CREDIT_NOTE`, `DEBIT_NOTE`.
+- Formatted number is at most **16 characters** for `GST_INVOICE`, `NON_GST_BILL` (registered, incl. `COMPOSITION`), `CREDIT_NOTE`, `DEBIT_NOTE`. Other series (`QUOTATION`, unregistered `NON_GST_BILL`) have a 32-character sanity cap.
+- Format: `PREFIX + sep + fyCode + sep + zero-padded seq` (e.g. `GST/26-27/0051`); padding 1..10. A series is rejected at creation if its longest padded number would exceed the limit, and each number is re-checked at finalization (a sequence can outgrow its padding).
 - Unique per `(userId, docNumberScope, seriesType, fyCode, prefix)` — trade names sharing one GSTIN cannot reuse a prefix within an FY (`409 DUPLICATE_SERIES_PREFIX`).
 - Numbers are allocated only by `POST /api/v1/documents/finalize`, inside a MongoDB transaction with atomic `$inc` on `series_counters.currentSeq`, so serials stay consecutive and gap-free.

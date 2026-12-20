@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Phase 0** | External Provisioning & Repo Charter | `DONE` | `5 / 5` | 2026-12-20 |
 | **Phase 1** | Project Scaffold & Spring Boot `4.2.0` Config | `DONE` | `7 / 7` | 2026-12-20 |
-| **Phase 2** | Domain Math, Validators & Standard Error Model | `NOT STARTED` | `0 / 9` | — |
+| **Phase 2** | Domain Math, Validators & Standard Error Model | `DONE` | `9 / 9` | 2026-12-20 |
 | **Phase 3** | MongoDB Entities, Transactions & Startup Indexes | `NOT STARTED` | `0 / 8` | — |
 | **Phase 4** | Firebase Auth, Single-Device Guard & Mode Switching | `NOT STARTED` | `0 / 10` | — |
 | **Phase 5** | 4-State Edit Policy, Finalization Transactions & Revisions | `NOT STARTED` | `0 / 7` | — |
@@ -46,15 +46,15 @@
 
 ## Phase 2 — Domain Math, Validators & Standard Error Model
 
-* \[ \] **`common/MoneyMath.java`:** Pure `roundDivHalfUp(long numerator, long denominator)`, `Math.multiplyExact` overflow guard (with `BigInteger` fallback), and `computeGrossPaise(long qtyMillis, long rateMillis)` dividing by `10_000L`.
-* \[ \] **`common/GstCalculator.java`:** Pure line-item & document calculator using Symmetric Half-Rate (`20_000L` divisor for CGST/SGST, `10_000L` for IGST), discount handling (`NONE`/`FLAT`/`PERCENT`), `isTaxInclusive` back-calculation, `cessRateBps`, nearest-rupee invoice round-off, `isReverseCharge` (`buyerPayablePaise` excludes GST), and HSN summary aggregation.
-* \[ \] **`common/Rule46Validator.java`:** Enforce uppercase letters, digits, `-`, `/` only; reject spaces/`_`/`#`; enforce formatted length ≤ 16 chars for `GST_INVOICE`, `NON_GST_BILL` (registered), `CREDIT_NOTE`, `DEBIT_NOTE`. Compute `docNumberScope`.
-* \[ \] **`common/GstinChecksumValidator.java`:** Normalize uppercase, validate 15-char regex, extract 2-digit state code, verify base-36 mod-36 check digit.
-* \[ \] **`common/FinancialYearUtil.java`:** Convert `LocalDate` to Indian FY code (`"26-27"` for Apr 1 – Mar 31) and compare `YearMonth` for `CROSS_MONTH_GOODS`.
-* \[ \] **`common/UuidV7Generator.java`:** Time-ordered UUIDv7 string generator.
-* \[ \] **`common/ErrorCode.java` & `common/ApiException.java`:** Map all RFC 9457 error codes to HTTP statuses + optional extra properties (`activeDeviceName`, `lastSeenAt`).
-* \[ \] **`common/GlobalExceptionHandler.java`:** `@RestControllerAdvice` serializing `ApiException`, validation errors, and duplicate-key exceptions into RFC 9457 `ProblemDetail` with a consistent `code` field.
-* \[ \] **`src/test/java/.../common/*Test.java`:** JUnit 5 tests covering all 8 shared calculation vectors, overflow edge cases, Rule 46 length boundaries (16 vs 17), GSTIN checksums, and FY rollover.
+* \[x\] **`common/MoneyMath.java`:** Pure `roundDivHalfUp(long numerator, long denominator)`, `Math.multiplyExact` overflow guard (with `BigInteger` fallback), and `computeGrossPaise(long qtyMillis, long rateMillis)` dividing by `10_000L`.
+* \[x\] **`common/GstCalculator.java`:** Pure line-item & document calculator using Symmetric Half-Rate (`20_000L` divisor for CGST/SGST, `10_000L` for IGST), discount handling (`NONE`/`FLAT`/`PERCENT`), `isTaxInclusive` back-calculation, `cessRateBps`, nearest-rupee invoice round-off, `isReverseCharge` (`buyerPayablePaise` excludes GST), and HSN summary aggregation.
+* \[x\] **`common/Rule46Validator.java`:** Enforce uppercase letters, digits, `-`, `/` only; reject spaces/`_`/`#`; enforce formatted length ≤ 16 chars for `GST_INVOICE`, `NON_GST_BILL` (registered), `CREDIT_NOTE`, `DEBIT_NOTE`. Compute `docNumberScope`.
+* \[x\] **`common/GstinChecksumValidator.java`:** Normalize uppercase, validate 15-char regex, extract 2-digit state code, verify base-36 mod-36 check digit.
+* \[x\] **`common/FinancialYearUtil.java`:** Convert `LocalDate` to Indian FY code (`"26-27"` for Apr 1 – Mar 31) and compare `YearMonth` for `CROSS_MONTH_GOODS`.
+* \[x\] **`common/UuidV7Generator.java`:** Time-ordered UUIDv7 string generator.
+* \[x\] **`common/ErrorCode.java` & `common/ApiException.java`:** Map all RFC 9457 error codes to HTTP statuses + optional extra properties (`activeDeviceName`, `lastSeenAt`).
+* \[x\] **`common/GlobalExceptionHandler.java`:** `@RestControllerAdvice` serializing `ApiException`, validation errors, and duplicate-key exceptions into RFC 9457 `ProblemDetail` with a consistent `code` field.
+* \[x\] **`src/test/java/.../common/*Test.java`:** JUnit 5 tests covering all 8 shared calculation vectors, overflow edge cases, Rule 46 length boundaries (16 vs 17), GSTIN checksums, and FY rollover.
 
 ---
 
